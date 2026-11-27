@@ -27,6 +27,10 @@ describe('State: 운동 계획 상태', () => {
     expect(planStateOf('done').actions()).toEqual([{ to: 'archived', label: '보관' }]);
     expect(planStateOf('archived').actions()).toEqual([]);
   });
+  it('완료·보관은 달성으로 세고, 보관만 목록에서 접어 둔다', () => {
+    expect(['planned', 'done', 'archived'].map((s) => planStateOf(s).isCompleted())).toEqual([false, true, true]);
+    expect(['planned', 'done', 'archived'].map((s) => planStateOf(s).isFolded())).toEqual([false, false, true]);
+  });
   it('모르는 상태는 막는다', () => {
     expect(() => planStateOf('deleted')).toThrow(PlanStateError);
   });

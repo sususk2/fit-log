@@ -32,7 +32,7 @@ export default function SummaryPanel({ summary, weekly, weeklyLoading, date, day
         <Stat label="소모" value={s.burned} unit="kcal" note={`운동 ${s.workoutCount}건`} />
         <Stat label="순섭취" value={s.net} unit="kcal" note="섭취 − 소모" />
         <Stat label="계획 달성" value={`${s.plans.done}/${s.plans.total}`} note="완료/전체" />
-        <Stat label="연속 기록" value={s.streak} unit="일" note="운동 또는 식단" />
+        <Stat label="연속 기록" value={s.streak} unit="일" note={`${dayLabel}까지 운동 또는 식단`} />
       </div>
       {s.caloriePct > 110 && <p className="muted">목표 칼로리를 {s.overKcal}kcal 넘었습니다.</p>}
       {s.mealCount === 0 && s.workoutCount === 0 && (

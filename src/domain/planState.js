@@ -18,6 +18,10 @@ class PlanState {
   canEdit() { return false; }
   canDelete() { return false; }
   canUndoDelete() { return false; }
+  /** 달성 계산에서 "완료"로 셀지 (보관은 완료한 계획만 할 수 있으므로 완료로 센다) */
+  isCompleted() { return false; }
+  /** 목록에서 기본으로 접어 둘지 */
+  isFolded() { return false; }
   /** 이 상태에서 누를 수 있는 상태 변경 버튼 목록 */
   actions() { return []; }
   /** 다음 상태 이름을 돌려주거나, 허용되지 않으면 PlanStateError */
@@ -40,6 +44,7 @@ class PlannedState extends PlanState {
 
 class DoneState extends PlanState {
   constructor() { super('done', '완료'); }
+  isCompleted() { return true; }
   actions() { return [{ to: 'archived', label: '보관' }]; }
   transition(next) {
     if (next === 'archived') return 'archived';
@@ -50,6 +55,8 @@ class DoneState extends PlanState {
 class ArchivedState extends PlanState {
   constructor() { super('archived', '보관'); }
   canDelete() { return true; }
+  isCompleted() { return true; }
+  isFolded() { return true; }
   transition() {
     throw new PlanStateError('보관한 계획은 바꿀 수 없습니다.');
   }

@@ -55,7 +55,7 @@ export default function HomePage({ user, repositories }) {
 
   // Facade: 요약 계산은 한 번의 호출로
   const summary = summaryService.summarize({
-    profile, meals: meals.items, workouts: workouts.items, plans: plans.items, recordedDates,
+    profile, meals: meals.items, workouts: workouts.items, plans: plans.items, recordedDates, endDate: date,
   });
 
   const weekly = summaryService.weekly({

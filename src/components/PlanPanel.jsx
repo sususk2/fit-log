@@ -5,6 +5,7 @@ export default function PlanPanel({ dayLabel, items, loading, busy, feedback, on
   const [title, setTitle] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
+  const [showFolded, setShowFolded] = useState(false);
   const sorted = [...items].sort((a, b) => (a.createdAtMs ?? Infinity) - (b.createdAtMs ?? Infinity));
 
   async function add(e) {
@@ -34,10 +35,21 @@ export default function PlanPanel({ dayLabel, items, loading, busy, feedback, on
       {PLAN_STATUSES.map((status) => {
         const list = sorted.filter((p) => p.status === status);
         if (!list.length) return null;
+        const group = planStateOf(status);
+        // State: 보관 묶음은 기본으로 접어 둔다 (목록에서 치우는 기능)
+        const folded = group.isFolded() && !showFolded;
         return (
           <div key={status}>
-            <h3>{planStateOf(status).label} ({list.length})</h3>
-            <ul className="item-list">
+            <div className="section-heading">
+              <h3>{group.label} ({list.length})</h3>
+              {group.isFolded() && (
+                <button type="button" className="link-button" aria-expanded={!folded}
+                  onClick={() => setShowFolded(!showFolded)}>
+                  {folded ? `보관한 계획 ${list.length}개 보기` : '숨기기'}
+                </button>
+              )}
+            </div>
+            {!folded && <ul className="item-list">
               {list.map((plan) => {
                 // State: 버튼 표시 여부를 상태 객체에 묻는다
                 const state = planStateOf(plan.status);
@@ -71,11 +83,11 @@ export default function PlanPanel({ dayLabel, items, loading, busy, feedback, on
                   </li>
                 );
               })}
-            </ul>
+            </ul>}
           </div>
         );
       })}
-      <p className="hint">완료한 계획은 수정할 수 없고 보관만 할 수 있습니다.</p>
+      <p className="hint">완료한 계획은 수정할 수 없고 보관만 할 수 있습니다. 보관한 계획도 달성 기록에는 완료로 남습니다.</p>
     </section>
   );
 }

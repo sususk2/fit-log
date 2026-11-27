@@ -48,17 +48,20 @@ export class DailySummaryService {
   }
 
   plans(plans) {
-    // 보관한 계획은 달성률 계산에서 뺀다 (상태별 판단은 State 객체에 맡김)
-    const active = plans.filter((p) => planStateOf(p.status).status !== 'archived');
-    const done = active.filter((p) => planStateOf(p.status).status === 'done');
-    return { total: active.length, done: done.length };
+    // 완료·보관 계획을 "완료"로 센다 — 보관은 완료한 계획을 목록에서 치우는 것일 뿐 달성 기록은 유지
+    // (어느 상태를 완료로 볼지는 State 객체의 isCompleted()에 맡김)
+    const done = plans.filter((p) => planStateOf(p.status).isCompleted());
+    return { total: plans.length, done: done.length };
   }
 
-  /** 운동 또는 식단을 기록한 날이 오늘(또는 오늘 기록 전이면 어제)부터 며칠 이어졌는지 */
-  streak(recordedDates) {
+  /**
+   * 운동 또는 식단을 기록한 날이 endDate(화면에서 고른 날짜)부터 거꾸로 며칠 이어졌는지.
+   * endDate가 오늘이고 오늘 기록이 아직 없으면, 어제까지 이어진 날을 센다.
+   */
+  streak(recordedDates, endDate = this.today()) {
     const recorded = new Set(recordedDates);
-    let cursor = this.today();
-    if (!recorded.has(cursor)) cursor = shiftDay(cursor, -1);
+    let cursor = endDate;
+    if (!recorded.has(cursor) && endDate === this.today()) cursor = shiftDay(cursor, -1);
     let count = 0;
     while (recorded.has(cursor)) {
       count += 1;
@@ -110,7 +113,7 @@ export class DailySummaryService {
     };
   }
 
-  summarize({ profile, meals = [], workouts = [], plans = [], recordedDates = [] }) {
+  summarize({ profile, meals = [], workouts = [], plans = [], recordedDates = [], endDate = this.today() }) {
     const totals = this.totals(meals, workouts);
     return {
       goalLabel: goalLabel(profile?.goalType),
@@ -119,7 +122,7 @@ export class DailySummaryService {
       workoutCount: workouts.length,
       mealCount: meals.length,
       plans: this.plans(plans),
-      streak: this.streak(recordedDates),
+      streak: this.streak(recordedDates, endDate),
     };
   }
 }

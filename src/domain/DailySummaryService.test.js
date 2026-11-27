@@ -18,7 +18,7 @@ describe('Facade: 오늘의 요약', () => {
       calorieGoal: 2000, caloriePct: 60, proteinPct: 55, overKcal: -800,
       workoutCount: 2, mealCount: 2, streak: 1,
     });
-    expect(s.plans).toEqual({ total: 2, done: 1 }); // 보관한 계획은 빠진다
+    expect(s.plans).toEqual({ total: 3, done: 2 }); // 보관한 계획도 완료로 센다
   });
   it('목표가 없으면 달성률은 0%', () => {
     const s = service.summarize({ profile: null, meals: [{ kcal: 300, proteinG: 10 }] });
@@ -73,5 +73,19 @@ describe('Facade: 최근 7일 통계', () => {
   it('오늘 요약에도 달성 여부를 넣는다', () => {
     expect(service.summarize({ profile, meals: [{ kcal: 1500 }] }).goalAchieved).toBe(true);
     expect(service.summarize({ profile: { ...profile, goalType: 'gain' }, meals: [{ kcal: 1500 }] }).goalAchieved).toBe(false);
+  });
+});
+
+describe('연속 기록일: 고른 날짜 기준', () => {
+  const dates = ['2026-11-20', '2026-11-19', '2026-11-17'];
+  it('지난 날짜를 고르면 그 날부터 거꾸로 센다', () => {
+    expect(service.streak(dates, '2026-11-20')).toBe(2);
+    expect(service.streak(dates, '2026-11-17')).toBe(1);
+  });
+  it('지난 날짜에 기록이 없으면 0일 (전날 허용은 오늘에만 적용)', () => {
+    expect(service.streak(dates, '2026-11-18')).toBe(0);
+  });
+  it('요약도 고른 날짜 기준 연속 기록일을 쓴다', () => {
+    expect(service.summarize({ profile, recordedDates: dates, endDate: '2026-11-20' }).streak).toBe(2);
   });
 });
