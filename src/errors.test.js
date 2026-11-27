@@ -4,7 +4,7 @@ import { errorMessage, validateCredentials } from './errors.js';
 describe('errorMessage', () => {
   it('알려진 오류 코드는 한국어 안내로 바꾼다', () => {
     expect(errorMessage({ code: 'auth/email-already-in-use' })).toBe('이미 가입된 이메일입니다. 로그인해 주세요.');
-    expect(errorMessage({ code: 'permission-denied' })).toMatch('권한이 없는 요청');
+    expect(errorMessage({ code: 'permission-denied' })).toMatch('허용되지 않는 요청');
   });
   it('모르는 오류는 코드와 함께 일반 안내를 보여 준다', () => {
     expect(errorMessage({ code: 'auth/unknown' })).toBe('요청을 처리하지 못했습니다. (auth/unknown)');

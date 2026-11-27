@@ -98,7 +98,7 @@ export default function HomePage({ user, repositories }) {
     if (error) return fail(error);
     const id = mealDocId(date, record.mealType);
     const label = MEAL_LABEL[record.mealType];
-    return run(() => (id ? repos.meals.put(id, record) : repos.meals.add(record)), `${label}을(를) 기록했습니다.`);
+    return run(() => (id ? repos.meals.put(id, record) : repos.meals.add(record)), `${label}을 기록했습니다.`);
   }
 
   function editMeal(meal, input) {
@@ -135,9 +135,10 @@ export default function HomePage({ user, repositories }) {
 
   // ── 삭제와 실행 취소 (Command) ──
   async function deleteRecord(repository, item, label, { undoable = true } = {}) {
-    if (!undoable && !window.confirm(`"${label}"을(를) 삭제할까요? 되돌릴 수 없습니다.`)) return false;
+    if (!undoable && !window.confirm(`"${label}" 계획을 삭제할까요? 되돌릴 수 없습니다.`)) return false;
     const command = new DeleteRecordCommand(repository, item, label, { undoable });
-    const ok = await run(() => history.current.run(command), `"${label}" 기록을 삭제했습니다.`);
+    // 실행 취소 버튼이 붙는 안내는 다음 동작 전까지 남겨 둔다
+    const ok = await run(() => history.current.run(command), `"${label}" 기록을 삭제했습니다.`, { sticky: undoable });
     if (ok) setUndoLabel(undoable ? label : '');
     return ok;
   }
@@ -158,7 +159,9 @@ export default function HomePage({ user, repositories }) {
         if (error?.code === 'permission-denied') throw Object.assign(new Error('undo conflict'), { code: 'fitlog/undo-conflict' });
         throw error;
       }
-      setUndoLabel(history.current.peek()?.label ?? '');
+      // 되돌린 뒤에는 이전 삭제까지 이어서 되돌리지 않는다 (버튼이 다시 보이면 헷갈림)
+      history.current.clear();
+      setUndoLabel('');
     }, '삭제를 되돌렸습니다.');
   }
 

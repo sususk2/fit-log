@@ -12,7 +12,7 @@ const MESSAGES = {
   'auth/operation-not-allowed': 'Firebase에서 이메일/비밀번호 로그인을 켜 주세요.',
   'auth/too-many-requests': '요청이 많습니다. 잠시 뒤 다시 시도해 주세요.',
   'auth/network-request-failed': '인터넷 연결을 확인해 주세요.',
-  'permission-denied': '권한이 없는 요청입니다. 로그인 상태를 확인해 주세요.',
+  'permission-denied': '허용되지 않는 요청입니다. 로그인 상태와 입력 내용을 확인해 주세요.',
   unavailable: '서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.',
   'deadline-exceeded': '서버 응답이 늦습니다. 잠시 뒤 다시 시도해 주세요.',
   'resource-exhausted': '요청이 많습니다. 잠시 뒤 다시 시도해 주세요.',

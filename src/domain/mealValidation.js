@@ -52,7 +52,7 @@ export class DuplicateMealHandler extends MealHandler {
   handle(meal, context) {
     const id = mealDocId(context.date, meal.mealType);
     if (id && (context.existingMeals ?? []).some((m) => m.id === id)) {
-      return `${MEAL_LABEL[meal.mealType]}은(는) 하루에 하나만 기록할 수 있습니다. 기존 기록을 수정해 주세요.`;
+      return `${MEAL_LABEL[meal.mealType]}은 하루에 하나만 기록할 수 있습니다. 기존 기록을 수정해 주세요.`;
     }
     return super.handle(meal, context);
   }
