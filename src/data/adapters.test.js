@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { fromSnapshot, toAppUser, toMillis, toStoredFields } from './adapters.js';
 import { createAuthStore } from './authStore.js';
 import { Subject } from '../lib/Subject.js';
+import { ScreenStateObserver, TitleObserver } from './authObservers.js';
 
 describe('Adapter: Firebase 값 변환', () => {
   it('Timestamp · Date · 숫자 · 없음 을 밀리초로 바꾼다', () => {
@@ -25,18 +26,40 @@ describe('Adapter: Firebase 값 변환', () => {
 });
 
 describe('Observer: Subject와 로그인 상태 저장소', () => {
-  it('구독자 모두에게 알리고, 해제하면 더 알리지 않는다', () => {
+  it('등록된 Observer 모두에게 update로 알리고, 해제하면 더 알리지 않는다', () => {
     const subject = new Subject();
     const got = [];
-    const stopA = subject.subscribe((v) => got.push(`A${v}`));
-    subject.subscribe((v) => got.push(`B${v}`));
+    const a = { update: (v) => got.push(`A${v}`) };
+    const b = { update: (v) => got.push(`B${v}`) };
+    const stopA = subject.register(a);
+    subject.register(b);
     subject.notify(1);
     stopA();
     subject.notify(2);
+    expect(subject.unregister(b)).toBe(true);
+    subject.notify(3);
     expect(got).toEqual(['A1', 'B1', 'B2']);
   });
 
-  it('Firebase 관찰은 한 번만 시작하고, 마지막 구독자가 떠나면 끝낸다', () => {
+  it('update가 없는 객체는 Observer로 등록할 수 없다', () => {
+    const subject = new Subject();
+    expect(() => subject.register({})).toThrow(TypeError);
+    expect(() => subject.register((v) => v)).toThrow(TypeError);
+    expect(subject.size).toBe(0);
+  });
+
+  it('한 Observer가 오류를 내도 나머지 Observer는 알림을 받는다', () => {
+    const errors = [];
+    const subject = new Subject((e) => errors.push(e.message));
+    const got = [];
+    subject.register({ update: () => { throw new Error('고장'); } });
+    subject.register({ update: (v) => got.push(v) });
+    subject.notify('로그인');
+    expect(got).toEqual(['로그인']);
+    expect(errors).toEqual(['고장']);
+  });
+
+  it('Firebase 관찰은 한 번만 시작하고, 마지막 Observer가 떠나면 끝낸다', () => {
     let started = 0;
     let stopped = 0;
     let emit;
@@ -45,8 +68,8 @@ describe('Observer: Subject와 로그인 상태 저장소', () => {
 
     const a = [];
     const b = [];
-    const stopA = store.subscribe((s) => a.push(s));
-    const stopB = store.subscribe((s) => b.push(s));
+    const stopA = store.register({ update: (s) => a.push(s) });
+    const stopB = store.register({ update: (s) => b.push(s) });
     expect(started).toBe(1);
     expect(a[0]).toEqual({ user: null, ready: false, message: '' });
 
@@ -60,11 +83,29 @@ describe('Observer: Subject와 로그인 상태 저장소', () => {
     expect(stopped).toBe(1);
   });
 
+  it('같은 로그인 변경에 화면 Observer와 탭 제목 Observer가 각자 다르게 반응한다', () => {
+    let emit;
+    const store = createAuthStore({ auth: {}, observe: (_a, next) => { emit = next; return () => {}; } });
+    const screens = [];
+    const doc = { title: 'FitLog · 운동·식단 기록' };
+    store.register(new ScreenStateObserver((s) => screens.push(s)));
+    store.register(new TitleObserver(doc));
+    expect(doc.title).toBe('FitLog · 운동·식단 기록'); // 확인 중에는 제목 유지
+
+    emit({ uid: 'u1', email: 'test-a@test.com', displayName: '' });
+    expect(screens.at(-1).user.uid).toBe('u1');
+    expect(doc.title).toBe('FitLog · test-a님');
+
+    emit(null);
+    expect(screens.at(-1).user).toBe(null);
+    expect(doc.title).toBe('FitLog · 로그인');
+  });
+
   it('관찰 오류는 한국어 안내로 바꿔 알린다', () => {
     let fail;
     const store = createAuthStore({ auth: {}, observe: (_a, _n, onError) => { fail = onError; return () => {}; } });
     let state;
-    store.subscribe((s) => { state = s; });
+    store.register({ update: (s) => { state = s; } });
     fail({ code: 'auth/network-request-failed' });
     expect(state).toEqual({ user: null, ready: true, message: '인터넷 연결을 확인해 주세요.' });
   });

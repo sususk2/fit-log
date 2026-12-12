@@ -1,6 +1,6 @@
 // [패턴] Repository (메모리 구현) — Firestore 저장소와 같은 인터페이스를 메모리 Map으로 구현한다.
 // 단위 테스트에서 Firebase 없이 화면 흐름·Command 되돌리기·저장 실패 처리를 확인하는 데 쓴다.
-// 변경 알림은 Observer(Subject)로 보낸다.
+// 변경 알림은 Observer(Subject)로 보낸다. 목록을 보는 쪽은 { update } Observer로 등록된다.
 import { Subject } from '../lib/Subject.js';
 
 function storeError(code) {
@@ -38,19 +38,19 @@ export class MemoryRecordRepository {
   watchByDate(date, onData) {
     const emit = () => onData(this.list().filter((item) => item.date === date));
     emit();
-    return this.subject.subscribe(emit);
+    return this.subject.register({ update: emit });
   }
 
   watchRange(from, to, onData) {
     const emit = () => onData(this.list().filter((item) => item.date >= from && item.date <= to));
     emit();
-    return this.subject.subscribe(emit);
+    return this.subject.register({ update: emit });
   }
 
   watchRecentDates(onData) {
     const emit = () => onData(this.list().map((item) => item.date).sort().reverse());
     emit();
-    return this.subject.subscribe(emit);
+    return this.subject.register({ update: emit });
   }
 
   async add(fields) {
@@ -103,7 +103,7 @@ export class MemoryProfileRepository {
   watch(onData) {
     const emit = () => onData(this.value);
     emit();
-    return this.subject.subscribe(emit);
+    return this.subject.register({ update: emit });
   }
 
   async save(fields) {

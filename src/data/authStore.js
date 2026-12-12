@@ -1,5 +1,5 @@
-// [패턴] Observer — 로그인 상태 저장소.
-// Firebase onAuthStateChanged를 한 번만 구독하고, 여러 화면(구독자)에게 { user, ready, message }를 알린다.
+// [패턴] Observer — 로그인 상태 저장소 (Subject를 가진 쪽)
+// Firebase onAuthStateChanged를 한 번만 구독하고, 등록된 Observer들에게 { user, ready, message }를 update()로 알린다.
 // observe 함수를 밖에서 받기 때문에 테스트에서는 가짜 observe로 바꿔 끼울 수 있다.
 import { Subject } from '../lib/Subject.js';
 import { toAppUser } from './adapters.js';
@@ -24,13 +24,14 @@ export function createAuthStore({ auth, observe, adapt = toAppUser }) {
 
   return {
     getState: () => state,
-    subscribe(observer) {
-      const unsubscribe = subject.subscribe(observer);
+    /** Observer 등록. 등록하자마자 현재 상태를 한 번 알려 주고, 해제 함수를 돌려준다 */
+    register(observer) {
+      const unregister = subject.register(observer);
       start();
-      observer(state);
+      observer.update(state);
       return () => {
-        unsubscribe();
-        // 마지막 구독자가 떠나면 Firebase 관찰도 끝낸다
+        unregister();
+        // 마지막 Observer가 떠나면 Firebase 관찰도 끝낸다 (구독 생명주기)
         if (subject.size === 0 && stop) {
           stop();
           stop = null;

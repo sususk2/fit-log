@@ -100,7 +100,7 @@ Nginx 설정은 `deploy/nginx-fitlog.conf`를 사용합니다. 화면 경로를 
 ```
 src/
 ├─ domain/   계산·서비스 규칙 (Firebase를 모름)
-├─ data/     저장소·변환·로그인 상태 (Firebase를 아는 유일한 곳)
+├─ data/     저장소·변환·로그인 상태 (기록 데이터의 Firebase 처리를 모은 곳. 로그인·회원가입은 화면에서 Firebase Auth 직접 호출)
 ├─ lib/      Subject·날짜·입력 검사·시간 제한 도구
 ├─ hooks/    저장소 구독(useRecords), 저장 요청 공통 처리(useActionRunner)
 ├─ components/  Profile·Summary·Workout·Plan·Meal 패널
@@ -119,7 +119,7 @@ src/
 | 6 | Command | `domain/commands.js` (DeleteRecordCommand·CommandHistory) | 삭제와 실행 취소 |
 | 7 | Repository | `data/firestoreRepository.js`, `data/memoryRepository.js` | Firestore/메모리 저장소를 같은 인터페이스로 |
 | 8 | Adapter | `data/adapters.js` | Firebase User·Snapshot·Timestamp → 앱 객체 |
-| 9 | Observer | `lib/Subject.js`, `data/authStore.js` → `useAuth.js` | 로그인 상태·데이터 변경 알림 |
+| 9 | Observer | `lib/Subject.js`(Subject), `data/authStore.js`, `data/authObservers.js`(ScreenStateObserver·TitleObserver) → `useAuth.js` | 로그인 상태가 바뀌면 화면 전환·탭 제목이 각자 반응 |
 | 10 | Singleton | `firebase.js` `FirebaseClient.getInstance()` (비공개 정적 필드, 생성 제한) | Firebase 연결 하나만 생성 |
 
 패턴 적용 전(모든 기능을 `HomePage.jsx` 하나에 둔 버전)은 커밋 "feat: 프로필·운동·계획·식단·요약 기능 (변경 전: 단일 컴포넌트 버전)"에 남겨 두었습니다.
