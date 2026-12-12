@@ -6,6 +6,7 @@
 - 화면: React 19 + Vite
 - 로그인·데이터: Firebase Authentication(이메일/비밀번호), Cloud Firestore
 - 테스트: Vitest · CI: GitHub Actions
+- 배포: JCloud(Nginx) — **http://s.jedutools.io:23032** (주소 앞의 `http://`까지 입력)
 
 ## 로컬 실행
 
@@ -33,12 +34,21 @@ npm run dev                  # http://127.0.0.1:5173
 2. Authentication → 로그인 방법 → **이메일/비밀번호** 사용 설정
 3. Firestore Database → Standard, `(default)`, `asia-northeast3`, 프로덕션 모드로 생성
 4. Firestore → 규칙 탭에 `firestore.rules` 전체를 붙여 넣고 게시
-5. (배포 후) Authentication → 설정 → **승인된 도메인**에 JCloud 접속 주소(도메인 또는 IP)를 추가
+5. (배포 후) Authentication → 설정 → **승인된 도메인**에 JCloud 접속 도메인(`s.jedutools.io`, 포트 제외)을 추가
    — 추가하지 않으면 배포 주소에서 로그인 요청이 거절될 수 있습니다. `localhost`는 기본으로 들어 있습니다.
 
 테스트 계정의 비밀번호와 Firebase 설정값은 저장소에 넣지 않습니다. (`.env.local`은 `.gitignore` 대상, 테스트 계정은 LMS 제출란에 기재)
 
 ## 기능 확인 순서 (채점용)
+
+배포 주소: http://s.jedutools.io:23032 · 테스트 계정(계정 A·B)은 LMS 제출란에 적었습니다.
+
+시연 데이터: 두 계정 모두 **2026-11-20**에 기록이 있습니다. 날짜 칸을 2026-11-20으로 바꾸면 바로 확인할 수 있습니다.
+
+| 계정 | 목표 | 2026-11-20 기록 |
+|------|------|-----------------|
+| 계정 A | 감량 · 1600kcal | 운동 2건(달리기·스쿼트), 식단 2건(1047kcal), 계획 2건(예정 1·보관 1) → 목표 달성 |
+| 계정 B | 증량 · 2250kcal | 식단 1건(109kcal) → 목표 미달성 |
 
 1. 회원가입(닉네임, 이메일, 비밀번호 12자 이상) 또는 제출한 테스트 계정으로 로그인
 2. 처음 로그인하면 **프로필·목표 설정**: 체중 입력 → `권장값 채우기` → 저장
@@ -53,10 +63,24 @@ npm run dev                  # http://127.0.0.1:5173
 
 ## 배포 (JCloud)
 
+빌드부터 서버 설정까지 `deploy/deploy.sh` 하나로 실행합니다 (Git Bash, `.env.local` 준비 후).
+
 ```bash
-VITE_BASE_PATH=/ npm run build
-# dist/ 안의 파일을 서버의 /var/www/fit-log 로 업로드
+bash deploy/deploy.sh                 # 키 파일 기본 위치: ~/Desktop/cmj.pem
+bash deploy/deploy.sh ~/경로/키.pem    # 다른 위치일 때
 ```
+
+| 단계 | 내용 |
+|------|------|
+| 1 | `npm run build` → `dist/` |
+| 2 | ssh로 nginx 설치, `/var/www/fit-log` 폴더 준비 |
+| 3 | scp로 `dist/`와 Nginx 설정 업로드 |
+| 4 | 사이트 연결, `nginx -t` 확인 후 reload |
+
+- 새 JCloud는 포트를 연결해 주는 방식입니다: SSH `s.jedutools.io:13032`(내부 7777), HTTP `s.jedutools.io:23032`(내부 80).
+- Git Bash에서 `VITE_BASE_PATH=/`를 직접 지정하면 `/`가 `C:/Program Files/Git/`로 바뀌어 흰 화면이 됩니다. base 기본값이 `/`이므로 지정하지 않습니다.
+- 7주차 실습의 ufw 단계는 쓰지 않습니다 (SSH가 22번이 아니라서 접속이 끊길 수 있음).
+- 키 파일(`*.pem`)은 `.gitignore` 대상이며 저장소에 넣지 않습니다.
 
 Nginx 설정은 `deploy/nginx-fitlog.conf`를 사용합니다. 화면 경로를 새로고침해도 `index.html`을 돌려주도록 `try_files`가 설정되어 있습니다.
 
