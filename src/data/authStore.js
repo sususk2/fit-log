@@ -2,10 +2,10 @@
 // Firebase onAuthStateChanged를 한 번만 구독하고, 등록된 Observer들에게 { user, ready, message }를 update()로 알린다.
 // observe 함수를 밖에서 받기 때문에 테스트에서는 가짜 observe로 바꿔 끼울 수 있다.
 import { Subject } from '../lib/Subject.js';
-import { toAppUser } from './adapters.js';
+import { FirebaseUserAdapter } from './adapters.js';
 import { errorMessage } from '../errors.js';
 
-export function createAuthStore({ auth, observe, adapt = toAppUser }) {
+export function createAuthStore({ auth, observe, adapt = (user) => new FirebaseUserAdapter(user).toAppUser() }) {
   const subject = new Subject();
   let state = { user: null, ready: false, message: '' };
   let stop = null;

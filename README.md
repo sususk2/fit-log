@@ -116,9 +116,9 @@ src/
 | 3 | State | `domain/planState.js` (Planned·Done·ArchivedState) | 계획 예정 → 완료 → 보관, 상태별 허용 동작 |
 | 4 | Chain of Responsibility | `domain/mealValidation.js` (MealHandler 하위 처리자 5개) | 식단 입력 단계별 검사(끼니·음식·칼로리·단백질·중복) |
 | 5 | Facade | `domain/DailySummaryService.js` | 오늘의 요약·최근 7일 통계 계산 창구 |
-| 6 | Command | `domain/commands.js` (DeleteRecordCommand·CommandHistory) | 삭제와 실행 취소 |
+| 6 | Command | `domain/commands.js` (Command 약속·DeleteRecordCommand·CommandHistory) | 삭제와 실행 취소 |
 | 7 | Repository | `data/firestoreRepository.js`, `data/memoryRepository.js` | Firestore/메모리 저장소를 같은 인터페이스로 |
-| 8 | Adapter | `data/adapters.js` | Firebase User·Snapshot·Timestamp → 앱 객체 |
+| 8 | Adapter | `data/adapters.js` (RecordSource·UserSource ← SnapshotRecordAdapter·FirebaseUserAdapter) | Firebase 문서·사용자(Adaptee) → 앱 기록·사용자(Target) |
 | 9 | Observer | `lib/Subject.js`(Subject), `data/authStore.js`, `data/authObservers.js`(ScreenStateObserver·TitleObserver) → `useAuth.js` | 로그인 상태가 바뀌면 화면 전환·탭 제목이 각자 반응 |
 | 10 | Singleton | `firebase.js` `FirebaseClient.getInstance()` (비공개 정적 필드, 생성 제한) | Firebase 연결 하나만 생성 |
 

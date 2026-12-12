@@ -16,7 +16,10 @@ import {
   collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query,
   serverTimestamp, setDoc, updateDoc, where, addDoc, deleteField,
 } from 'firebase/firestore';
-import { fromSnapshot, toStoredFields } from './adapters.js';
+import { SnapshotRecordAdapter, toStoredFields } from './adapters.js';
+
+// Adapter: Firestore 문서(Adaptee) → 앱 기록(Target)
+const toRecord = (snapshot) => new SnapshotRecordAdapter(snapshot).toRecord();
 
 export class FirestoreRecordRepository {
   constructor(db, uid, name) {
@@ -35,12 +38,12 @@ export class FirestoreRecordRepository {
 
   watchByDate(date, onData, onError) {
     const q = query(this.collectionRef(), where('date', '==', date));
-    return onSnapshot(q, (snap) => onData(snap.docs.map(fromSnapshot)), onError);
+    return onSnapshot(q, (snap) => onData(snap.docs.map(toRecord)), onError);
   }
 
   watchRange(from, to, onData, onError) {
     const q = query(this.collectionRef(), where('date', '>=', from), where('date', '<=', to));
-    return onSnapshot(q, (snap) => onData(snap.docs.map(fromSnapshot)), onError);
+    return onSnapshot(q, (snap) => onData(snap.docs.map(toRecord)), onError);
   }
 
   watchRecentDates(onData, onError, max = 200) {
@@ -81,7 +84,7 @@ export class FirestoreProfileRepository {
   }
 
   watch(onData, onError) {
-    return onSnapshot(this.ref, (snap) => onData(snap.exists() ? fromSnapshot(snap) : null), onError);
+    return onSnapshot(this.ref, (snap) => onData(snap.exists() ? toRecord(snap) : null), onError);
   }
 
   async save(fields) {

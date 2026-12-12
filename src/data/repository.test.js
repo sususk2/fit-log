@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { MemoryProfileRepository, MemoryRecordRepository } from './memoryRepository.js';
-import { CommandHistory, DeleteRecordCommand } from '../domain/commands.js';
+import { Command, CommandHistory, DeleteRecordCommand } from '../domain/commands.js';
 
 describe('Repository + Observer: 메모리 저장소', () => {
   it('날짜별 구독자에게 변경을 알린다', async () => {
@@ -57,6 +57,19 @@ describe('Command: 삭제와 실행 취소', () => {
     expect(repo.list().map((m) => [m.id, m.food])).toEqual([[id, '샐러드']]);
     expect(history.canUndo()).toBe(false);
   });
+  it('Invoker(CommandHistory)는 Command 약속을 따르는 명령만 실행한다', async () => {
+    const repo = new MemoryRecordRepository();
+    await repo.add({ date: '2026-11-13', title: 'A' });
+    const command = new DeleteRecordCommand(repo, repo.list()[0], 'A');
+    expect(command instanceof Command).toBe(true);
+    await expect(new Command().execute()).rejects.toThrow();
+    const history = new CommandHistory();
+    let rejected = false;
+    try { await history.run({ execute: async () => {}, undoable: true }); } catch (e) { rejected = e instanceof TypeError; }
+    expect(rejected).toBe(true);
+    expect(repo.list()).toHaveLength(1);
+  });
+
   it('되돌릴 수 없는 명령은 기록에 쌓지 않는다', async () => {
     const repo = new MemoryRecordRepository();
     await repo.add({ date: 'x', status: 'archived' });

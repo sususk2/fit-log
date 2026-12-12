@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { fromSnapshot, toAppUser, toMillis, toStoredFields } from './adapters.js';
+import {
+  fromSnapshot, toAppUser, toMillis, toStoredFields,
+  RecordSource, UserSource, SnapshotRecordAdapter, FirebaseUserAdapter,
+} from './adapters.js';
 import { createAuthStore } from './authStore.js';
 import { Subject } from '../lib/Subject.js';
 import { ScreenStateObserver, TitleObserver } from './authObservers.js';
@@ -22,6 +25,24 @@ describe('Adapter: Firebase 값 변환', () => {
     const item = fromSnapshot(snap);
     expect(item).toMatchObject({ id: 'w1', name: '걷기', createdAtMs: 10 });
     expect(toStoredFields(item)).toEqual({ name: '걷기' });
+  });
+});
+
+describe('Adapter: Target · Adaptee · Adapter 구조', () => {
+  it('SnapshotRecordAdapter는 Firestore 문서(Adaptee)를 안에 들고 Target(toRecord)으로 바꾼다', () => {
+    const snapshot = { id: 'm1', data: () => ({ food: '김밥', createdAt: null }) };
+    const adapter = new SnapshotRecordAdapter(snapshot);
+    expect(adapter instanceof RecordSource).toBe(true);
+    expect(adapter.snapshot).toBe(snapshot);
+    expect(adapter.toRecord()).toEqual({ food: '김밥', createdAt: null, id: 'm1', createdAtMs: null });
+    expect(() => new RecordSource().toRecord()).toThrow();
+  });
+
+  it('FirebaseUserAdapter는 Firebase User(Adaptee)를 Target(toAppUser)으로 바꾼다', () => {
+    const adapter = new FirebaseUserAdapter({ uid: 'u9', email: null, displayName: '민준', providerData: [] });
+    expect(adapter instanceof UserSource).toBe(true);
+    expect(adapter.toAppUser()).toEqual({ uid: 'u9', email: '', displayName: '민준' });
+    expect(new FirebaseUserAdapter(null).toAppUser()).toBe(null);
   });
 });
 
